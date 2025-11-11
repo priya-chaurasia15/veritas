@@ -1,0 +1,362 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Veritas{% endblock %}
+{% block extra_css %}
+<style>
+    .dashboard-container {
+        padding: 2rem 0;
+        min-height: calc(100vh - 160px);
+    }
+    .dashboard-header {
+        text-align: center;
+        margin-bottom: 3rem;
+    }
+    .dashboard-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #ffffff;
+        margin-bottom: 0.5rem;
+    }
+    .dashboard-subtitle {
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 1.1rem;
+    }
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 2rem;
+        margin-bottom: 3rem;
+    }
+    .stat-card {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 165, 0, 0.2);
+        border-radius: 15px;
+        padding: 2rem;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+        border-color: #FFA500;
+        box-shadow: 0 10px 30px rgba(255, 165, 0, 0.2);
+    }
+    .stat-icon {
+        font-size: 2.5rem;
+        color: #FFA500;
+        margin-bottom: 1rem;
+    }
+    .stat-number {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #ffffff;
+        margin-bottom: 0.5rem;
+    }
+    .stat-label {
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 1rem;
+    }
+    .quick-actions {
+        margin-bottom: 3rem;
+    }
+    .section-title {
+        font-size: 1.8rem;
+        color: #FFA500;
+        margin-bottom: 1.5rem;
+        text-align: center;
+    }
+    .actions-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 2rem;
+    }
+    .action-card {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 165, 0, 0.2);
+        border-radius: 15px;
+        padding: 2rem;
+        text-decoration: none;
+        color: inherit;
+        transition: all 0.3s ease;
+        display: block;
+    }
+    .action-card:hover {
+        transform: translateY(-5px);
+        border-color: #FFA500;
+        box-shadow: 0 10px 30px rgba(255, 165, 0, 0.2);
+        text-decoration: none;
+        color: inherit;
+    }
+    .action-icon {
+        font-size: 2rem;
+        color: #FFA500;
+        margin-bottom: 1rem;
+    }
+    .action-title {
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: #ffffff;
+        margin-bottom: 0.5rem;
+    }
+    .action-description {
+        color: rgba(255, 255, 255, 0.7);
+        line-height: 1.5;
+    }
+    .recent-activity {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 165, 0, 0.2);
+        border-radius: 15px;
+        padding: 2rem;
+    }
+    .activity-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+    .activity-title {
+        font-size: 1.5rem;
+        color: #FFA500;
+        margin: 0;
+    }
+    .refresh-btn {
+        background: transparent;
+        border: 1px solid #FFA500;
+        color: #FFA500;
+        padding: 0.5rem 1rem;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    .refresh-btn:hover {
+        background: #FFA500;
+        color: #000000;
+    }
+    .activity-list {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+    .activity-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        transition: all 0.3s ease;
+    }
+    .activity-item:hover {
+        background: rgba(255, 165, 0, 0.1);
+    }
+    .activity-item:last-child {
+        border-bottom: none;
+    }
+    .activity-info {
+        flex: 1;
+    }
+    .activity-type {
+        font-weight: 600;
+        color: #ffffff;
+        margin-bottom: 0.25rem;
+    }
+    .activity-details {
+        font-size: 0.9rem;
+        color: rgba(255, 255, 255, 0.7);
+    }
+    .activity-result {
+        text-align: right;
+    }
+    .result-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 15px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+        display: inline-block;
+    }
+    .result-real {
+        background: rgba(40, 167, 69, 0.2);
+        color: #28a745;
+        border: 1px solid rgba(40, 167, 69, 0.5);
+    }
+    .result-fake {
+        background: rgba(220, 53, 69, 0.2);
+        color: #dc3545;
+        border: 1px solid rgba(220, 53, 69, 0.5);
+    }
+    .result-confidence {
+        font-size: 0.8rem;
+        color: rgba(255, 255, 255, 0.6);
+    }
+    .no-activity {
+        text-align: center;
+        padding: 3rem;
+        color: rgba(255, 255, 255, 0.5);
+    }
+    .loading-activity {
+        text-align: center;
+        padding: 2rem;
+    }
+    @media (max-width: 768px) {
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+        .actions-grid {
+            grid-template-columns: 1fr;
+        }
+        .activity-item {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+        .activity-result {
+            text-align: left;
+        }
+    }
+</style>
+{% endblock %}
+{% block content %}
+<div class="dashboard-container">
+    <div class="container">
+        <div class="dashboard-header">
+            <h1 class="dashboard-title">Dashboard</h1>
+            <p class="dashboard-subtitle">Welcome back! Here's your detection overview.</p>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-chart-bar"></i>
+                </div>
+                <div class="stat-number" id="totalDetections">{{ total_detections }}</div>
+                <div class="stat-label">Total Detections</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-image"></i>
+                </div>
+                <div class="stat-number" id="imageDetections">-</div>
+                <div class="stat-label">Image Detections</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-video"></i>
+                </div>
+                <div class="stat-number" id="videoDetections">-</div>
+                <div class="stat-label">Video Detections</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-percentage"></i>
+                </div>
+                <div class="stat-number" id="accuracyRate">98%</div>
+                <div class="stat-label">Accuracy Rate</div>
+            </div>
+        </div>
+        <div class="quick-actions">
+            <h2 class="section-title">Quick Actions</h2>
+            <div class="actions-grid">
+                <a href="/image-detection" class="action-card">
+                    <div class="action-icon">
+                        <i class="fas fa-image"></i>
+                    </div>
+                    <h3 class="action-title">Detect Image</h3>
+                    <p class="action-description">Upload an image to check for deepfakes.</p>
+                </a>
+                <a href="/video-detection" class="action-card">
+                    <div class="action-icon">
+                        <i class="fas fa-video"></i>
+                    </div>
+                    <h3 class="action-title">Detect Video</h3>
+                    <p class="action-description">Analyze a video for manipulations.</p>
+                </a>
+            </div>
+        </div>
+        <div class="recent-activity">
+            <div class="activity-header">
+                <h2 class="activity-title">Recent Activity</h2>
+                <button class="refresh-btn" onclick="loadRecentActivity()">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+            </div>
+            <div id="activityContent">
+                <div class="loading-activity">
+                    <div class="spinner"></div>
+                    <p>Loading recent activity...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+async function loadRecentActivity() {
+    const activityContent = document.getElementById('activityContent');
+    activityContent.innerHTML = `
+        <div class="loading-activity">
+            <div class="spinner"></div>
+            <p>Loading recent activity...</p>
+        </div>
+    `;
+    try {
+        const response = await axios.get('/api/detections');
+        if (response.data.success && response.data.detections.length > 0) {
+            const detections = response.data.detections;
+            // Update statistics
+            const imageCount = detections.filter(d => d.type === 'image').length;
+            const videoCount = detections.filter(d => d.type === 'video').length;
+            document.getElementById('imageDetections').textContent = imageCount;
+            document.getElementById('videoDetections').textContent = videoCount;
+            // Generate activity list
+            const activityHTML = `
+                <div class="activity-list">
+                    ${detections.map(detection => `
+                        <div class="activity-item">
+                            <div class="activity-info">
+                                <div class="activity-type">
+                                    <i class="fas fa-${detection.type === 'image' ? 'image' : 'video'}"></i>
+                                    ${detection.type.charAt(0).toUpperCase() + detection.type.slice(1)} Detection
+                                </div>
+                                <div class="activity-details">
+                                    ${detection.filename} • ${new Date(detection.created_at).toLocaleString()}
+                                </div>
+                            </div>
+                            <div class="activity-result">
+                                <div class="result-badge result-${detection.prediction}">
+                                    ${detection.prediction.toUpperCase()}
+                                </div>
+                                <div class="result-confidence">
+                                    ${Math.round(detection.confidence * 100)}% confidence
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            activityContent.innerHTML = activityHTML;
+        } else {
+            activityContent.innerHTML = `
+                <div class="no-activity">
+                    <i class="fas fa-inbox" style="font-size: 3rem; margin-bottom: 1rem; color: rgba(255, 255, 255, 0.3);"></i>
+                    <p>No recent activity found.</p>
+                    <p>Start by detecting your first image or video!</p>
+                </div>
+            `;
+        }
+    } catch (error) {
+        console.error('Error loading activity:', error);
+        activityContent.innerHTML = `
+            <div class="no-activity">
+                <i class="fas fa-exclamation-triangle" style="font-size: 3rem; margin-bottom: 1rem; color: #dc3545;"></i>
+                <p>Failed to load recent activity.</p>
+                <button class="refresh-btn" onclick="loadRecentActivity()">Try Again</button>
+            </div>
+        `;
+    }
+}
+// Load activity on page load
+document.addEventListener('DOMContentLoaded', function() {
+    loadRecentActivity();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,596 @@
+{% extends "base.html" %}
+{% block title %}Image Detection - Veritas{% endblock %}
+{% block extra_css %}
+<style>
+    .detection-container {
+        padding: 2rem 0;
+        min-height: calc(100vh - 160px);
+    }
+    .detection-header {
+        text-align: center;
+        margin-bottom: 3rem;
+    }
+    .detection-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #ffffff;
+        margin-bottom: 0.5rem;
+    }
+    .detection-subtitle {
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 1.1rem;
+        max-width: 600px;
+        margin: 0 auto;
+    }
+    .upload-section {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 165, 0, 0.2);
+        border-radius: 15px;
+        padding: 3rem;
+        margin-bottom: 2rem;
+        text-align: center;
+    }
+    .upload-area {
+        border: 2px dashed rgba(255, 165, 0, 0.5);
+        border-radius: 10px;
+        padding: 3rem;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+    }
+    .upload-area:hover {
+        border-color: #FFA500;
+        background: rgba(255, 165, 0, 0.1);
+    }
+    .upload-area.dragover {
+        border-color: #FFA500;
+        background: rgba(255, 165, 0, 0.2);
+        transform: scale(1.02);
+    }
+    .upload-icon {
+        font-size: 4rem;
+        color: #FFA500;
+        margin-bottom: 1rem;
+    }
+    .upload-text {
+        font-size: 1.2rem;
+        color: #ffffff;
+        margin-bottom: 0.5rem;
+    }
+    .upload-subtext {
+        color: rgba(255, 255, 255, 0.6);
+        margin-bottom: 1.5rem;
+    }
+    .browse-btn {
+        background: linear-gradient(135deg, #FFA500 0%, #FF8C00 100%);
+        color: #000000;
+        border: none;
+        padding: 1rem 2rem;
+        border-radius: 10px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    .browse-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(255, 165, 0, 0.4);
+    }
+    .analyze-btn {
+        width: 100%;
+        background: linear-gradient(135deg, #FFA500 0%, #FF8C00 100%);
+        color: #000000;
+        border: none;
+        padding: 1rem 2rem;
+        border-radius: 10px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-top: 1rem;
+        display: none;
+    }
+    .analyze-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(255, 165, 0, 0.4);
+    }
+    .analyze-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+    }
+    .file-input {
+        display: none;
+    }
+    .preview-section {
+        display: none;
+        margin-top: 2rem;
+    }
+    .preview-image {
+        max-width: 100%;
+        max-height: 300px;
+        border-radius: 10px;
+        margin-bottom: 1rem;
+    }
+    .file-info {
+        background: rgba(255, 255, 255, 0.1);
+        padding: 1rem;
+        border-radius: 10px;
+        text-align: left;
+    }
+    .results-section {
+        display: none;
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 165, 0, 0.2);
+        border-radius: 15px;
+        padding: 2rem;
+        margin-top: 2rem;
+    }
+    .results-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+    .result-status {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+    .result-fake {
+        color: #dc3545;
+    }
+    .result-real {
+        color: #28a745;
+    }
+    .comparison-section {
+        margin-bottom: 2rem;
+    }
+    .comparison-title {
+        font-size: 1.2rem;
+        color: #FFA500;
+        margin-bottom: 1.5rem;
+        text-align: center;
+    }
+    .pie-chart-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2rem;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 15px;
+        padding: 2rem;
+    }
+    #pieChart {
+        max-width: 250px;
+        max-height: 250px;
+    }
+    .pie-legend {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        font-size: 1.1rem;
+        font-weight: 600;
+    }
+    .legend-color {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+    }
+    .real-color {
+        background: linear-gradient(135deg, #28a745, #51cf66);
+    }
+    .fake-color {
+        background: linear-gradient(135deg, #dc3545, #ff6b6b);
+    }
+    .metadata-section {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        padding: 1.5rem;
+    }
+    .metadata-title {
+        font-size: 1.1rem;
+        color: #FFA500;
+        margin-bottom: 1rem;
+    }
+    .metadata-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+    }
+    .metadata-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .metadata-item:last-child {
+        border-bottom: none;
+    }
+    .metadata-label {
+        color: rgba(255, 255, 255, 0.7);
+    }
+    .metadata-value {
+        color: #ffffff;
+        font-weight: 600;
+    }
+    .loading-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.8);
+        z-index: 9999;
+        align-items: center;
+        justify-content: center;
+    }
+    .loading-content {
+        text-align: center;
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        padding: 3rem;
+        border-radius: 15px;
+        border: 1px solid rgba(255, 165, 0, 0.3);
+    }
+    .loading-spinner {
+        border: 4px solid rgba(255, 165, 0, 0.3);
+        border-radius: 50%;
+        border-top: 4px solid #FFA500;
+        width: 60px;
+        height: 60px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 1rem;
+    }
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    .alert {
+        padding: 1rem;
+        border-radius: 10px;
+        margin-bottom: 1rem;
+        text-align: center;
+    }
+    .alert-error {
+        background: rgba(220, 53, 69, 0.2);
+        border: 1px solid rgba(220, 53, 69, 0.5);
+        color: #ff6b6b;
+    }
+    @media (max-width: 768px) {
+        .upload-area {
+            padding: 2rem 1rem;
+        }
+        .upload-icon {
+            font-size: 3rem;
+        }
+        .confidence-score {
+            font-size: 2rem;
+        }
+        .metadata-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+{% block content %}
+<div class="detection-container">
+    <div class="container">
+        <div class="detection-header">
+            <h1 class="detection-title">Image Deepfake Detection</h1>
+            <p class="detection-subtitle">
+                Upload an image to check for deepfake manipulation. Our advanced algorithms 
+                analyze the image and provide a confidence score.
+            </p>
+        </div>
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                </div>
+                <div class="upload-text">Drag & drop or click to upload</div>
+                <div class="upload-subtext">Supported formats: JPG, PNG</div>
+                <button class="browse-btn">
+                    <i class="fas fa-folder-open"></i> Browse Files
+                </button>
+                <input type="file" id="fileInput" class="file-input" accept="image/*">
+            </div>
+            <div class="preview-section" id="previewSection">
+                <img id="previewImage" class="preview-image" alt="Preview">
+                <div class="file-info" id="fileInfo"></div>
+            </div>
+            <button class="analyze-btn" id="analyzeBtn">
+                <i class="fas fa-search"></i> Analyze Image
+            </button>
+            <button class="analyze-btn" id="testBtn" style="background: #6c757d; margin-top: 0.5rem;">
+                <i class="fas fa-bug"></i> Test API Connection
+            </button>
+        </div>
+        <div id="errorAlert" class="alert alert-error" style="display: none;"></div>
+        <div class="results-section" id="resultsSection">
+            <div class="results-header">
+                <div class="result-status" id="resultStatus">FAKE</div>
+                <div id="resultSubtext">75% Confidence Score</div>
+            </div>
+            <div class="comparison-section">
+                <div class="comparison-title">Detection Result</div>
+                <div class="pie-chart-container">
+                    <canvas id="pieChart" width="300" height="300"></canvas>
+                    <div class="pie-legend">
+                        <div class="legend-item">
+                            <div class="legend-color real-color"></div>
+                            <span id="realLegend">Real: 25%</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color fake-color"></div>
+                            <span id="fakeLegend">Fake: 75%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="metadata-section">
+                <div class="metadata-title">Detection Metadata</div>
+                <div class="metadata-grid">
+                    <div class="metadata-item">
+                        <span class="metadata-label">Service:</span>
+                        <span class="metadata-value" id="metadataService">Veritas Model</span>
+                    </div>
+                    <div class="metadata-item">
+                        <span class="metadata-label">Model:</span>
+                        <span class="metadata-value" id="metadataModel">genai</span>
+                    </div>
+                    <div class="metadata-item">
+                        <span class="metadata-label">Processing Time:</span>
+                        <span class="metadata-value" id="metadataTime">2.3s</span>
+                    </div>
+                    <div class="metadata-item">
+                        <span class="metadata-label">Image Size:</span>
+                        <span class="metadata-value" id="metadataSize">1920x1080</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-content">
+        <div class="loading-spinner"></div>
+        <h3>Analyzing Image...</h3>
+        <p>Please wait while we process your image for deepfake detection.</p>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+let selectedFile = null;
+// File input handling
+document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+// Drag and drop handling
+const uploadArea = document.getElementById('uploadArea');
+uploadArea.addEventListener('dragover', handleDragOver);
+uploadArea.addEventListener('dragleave', handleDragLeave);
+uploadArea.addEventListener('drop', handleDrop);
+uploadArea.addEventListener('click', () => document.getElementById('fileInput').click());
+// Analyze button
+document.getElementById('analyzeBtn').addEventListener('click', analyzeImage);
+// Test button
+document.getElementById('testBtn').addEventListener('click', testApiConnection);
+function handleFileSelect(event) {
+    const file = event.target.files[0];
+    if (file) {
+        processFile(file);
+    }
+}
+function handleDragOver(event) {
+    event.preventDefault();
+    uploadArea.classList.add('dragover');
+}
+function handleDragLeave(event) {
+    event.preventDefault();
+    uploadArea.classList.remove('dragover');
+}
+function handleDrop(event) {
+    event.preventDefault();
+    uploadArea.classList.remove('dragover');
+    const files = event.dataTransfer.files;
+    if (files.length > 0) {
+        processFile(files[0]);
+    }
+}
+function processFile(file) {
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+        showError('Please select a valid image file.');
+        return;
+    }
+    // Validate file size (10MB limit)
+    if (file.size > 10 * 1024 * 1024) {
+        showError('File size must be less than 10MB.');
+        return;
+    }
+    selectedFile = file;
+    // Show preview
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        document.getElementById('previewImage').src = e.target.result;
+        document.getElementById('previewSection').style.display = 'block';
+        document.getElementById('analyzeBtn').style.display = 'block';
+        // Update file info
+        const fileInfo = document.getElementById('fileInfo');
+        fileInfo.innerHTML = `
+            <strong>File:</strong> ${file.name}<br>
+            <strong>Size:</strong> ${(file.size / 1024 / 1024).toFixed(2)} MB<br>
+            <strong>Type:</strong> ${file.type}
+        `;
+    };
+    reader.readAsDataURL(file);
+    // Hide previous results and errors
+    document.getElementById('resultsSection').style.display = 'none';
+    document.getElementById('errorAlert').style.display = 'none';
+}
+async function analyzeImage() {
+    if (!selectedFile) {
+        showError('Please select an image first.');
+        return;
+    }
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    // Show loading
+    loadingOverlay.style.display = 'flex';
+    analyzeBtn.disabled = true;
+    console.log('Starting image analysis...');
+    console.log('Selected file:', selectedFile.name, selectedFile.size, selectedFile.type);
+    try {
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        console.log('Sending request to /api/detect-image...');
+        const response = await axios.post('/api/detect-image', formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data'
+            }
+        });
+        console.log('Response received:', response.status, response.data);
+        if (response.data.success) {
+            displayResults(response.data);
+        } else {
+            showError(response.data.error || 'Analysis failed');
+        }
+    } catch (error) {
+        console.error('Analysis error:', error);
+        console.error('Error details:', {
+            status: error.response?.status,
+            statusText: error.response?.statusText,
+            data: error.response?.data,
+            message: error.message
+        });
+        let message = 'Analysis failed. Please try again.';
+        if (error.response?.data?.error) {
+            message = error.response.data.error;
+        } else if (error.response?.status) {
+            message = `Server error (${error.response.status}): ${error.response.statusText}`;
+        } else if (error.message) {
+            message = `Network error: ${error.message}`;
+        }
+        showError(message);
+    } finally {
+        loadingOverlay.style.display = 'none';
+        analyzeBtn.disabled = false;
+    }
+}
+function displayResults(data) {
+    const resultsSection = document.getElementById('resultsSection');
+    const resultStatus = document.getElementById('resultStatus');
+    // Update main result
+    const prediction = data.prediction.toUpperCase();
+    const confidence = Math.round(data.confidence * 100);
+    resultStatus.textContent = prediction;
+    resultStatus.className = `result-status result-${data.prediction}`;
+    // Update result subtext
+    document.getElementById('resultSubtext').textContent = `${confidence}% Confidence`;
+    // Update pie chart
+    const realProb = Math.round(data.probabilities.real * 100);
+    const fakeProb = Math.round(data.probabilities.fake * 100);
+    drawPieChart(realProb, fakeProb);
+    document.getElementById('metadataService').textContent = 'Veritas Model';
+    document.getElementById('metadataModel').textContent = 'ResNeXt-50 (98% Validation Accuracy)';
+    document.getElementById('metadataTime').textContent = `${data.processing_time.toFixed(1)}s`;
+    // Show results
+    resultsSection.style.display = 'block';
+    resultsSection.scrollIntoView({ behavior: 'smooth' });
+}
+function drawPieChart(realPercentage, fakePercentage) {
+    const canvas = document.getElementById('pieChart');
+    const ctx = canvas.getContext('2d');
+    // Clear canvas
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // Chart settings
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const radius = Math.min(centerX, centerY) - 20;
+    // Calculate angles
+    const realAngle = (realPercentage / 100) * 2 * Math.PI;
+    const fakeAngle = (fakePercentage / 100) * 2 * Math.PI;
+    // Draw Real slice
+    ctx.beginPath();
+    ctx.moveTo(centerX, centerY);
+    ctx.arc(centerX, centerY, radius, 0, realAngle);
+    ctx.closePath();
+    // Real gradient
+    const realGradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
+    realGradient.addColorStop(0, '#51cf66');
+    realGradient.addColorStop(1, '#28a745');
+    ctx.fillStyle = realGradient;
+    ctx.fill();
+    // Draw Fake slice
+    ctx.beginPath();
+    ctx.moveTo(centerX, centerY);
+    ctx.arc(centerX, centerY, radius, realAngle, realAngle + fakeAngle);
+    ctx.closePath();
+    // Fake gradient
+    const fakeGradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
+    fakeGradient.addColorStop(0, '#ff6b6b');
+    fakeGradient.addColorStop(1, '#dc3545');
+    ctx.fillStyle = fakeGradient;
+    ctx.fill();
+    // Add border
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+    ctx.stroke();
+    // Update legend
+    document.getElementById('realLegend').textContent = `Real: ${realPercentage}%`;
+    document.getElementById('fakeLegend').textContent = `Fake: ${fakePercentage}%`;
+}
+function showError(message) {
+    const errorAlert = document.getElementById('errorAlert');
+    errorAlert.textContent = message;
+    errorAlert.style.display = 'block';
+    errorAlert.scrollIntoView({ behavior: 'smooth' });
+}
+async function testApiConnection() {
+    console.log('Testing API connection...');
+    try {
+        // Test 1: Check API status
+        console.log('1. Testing API status...');
+        const statusResponse = await axios.get('/api/status');
+        console.log('Status response:', statusResponse.data);
+        // Test 2: Create a simple test image and upload it
+        console.log('2. Testing image upload...');
+        // Create a simple test image
+        const canvas = document.createElement('canvas');
+        canvas.width = 100;
+        canvas.height = 100;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = 'red';
+        ctx.fillRect(0, 0, 100, 100);
+        // Convert to blob
+        canvas.toBlob(async (blob) => {
+            const formData = new FormData();
+            formData.append('file', blob, 'test.jpg');
+            try {
+                const response = await axios.post('/api/detect-image', formData, {
+                    headers: {
+                        'Content-Type': 'multipart/form-data'
+                    }
+                });
+                console.log('Test upload response:', response.data);
+                alert('Veritas Model Test: SUCCESS!\nCheck console for details.');
+            } catch (error) {
+                console.error('Test upload failed:', error);
+                alert('API Connection Test: FAILED!\nCheck console for details.');
+            }
+        }, 'image/jpeg');
+    } catch (error) {
+        console.error('API test failed:', error);
+        alert('API Connection Test: FAILED!\nCheck console for details.');
+    }
+}
+</script>
+{% endblock %}

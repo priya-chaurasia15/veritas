@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block title %}Login - Veritas{% endblock %}
+{% block extra_css %}
+<style>
+    .login-container {
+        min-height: calc(100vh - 160px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 0;
+    }
+    .login-card {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(15px);
+        border: 1px solid rgba(255, 165, 0, 0.2);
+        border-radius: 20px;
+        padding: 3rem;
+        width: 100%;
+        max-width: 450px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+    }
+    .login-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+    .login-logo {
+        font-size: 3rem;
+        color: #FFA500;
+        margin-bottom: 1rem;
+    }
+    .login-title {
+        font-size: 2rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: #ffffff;
+    }
+    .login-subtitle {
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 1rem;
+    }
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+    .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        color: #FFA500;
+        font-weight: 600;
+    }
+    .form-control {
+        width: 100%;
+        padding: 1rem;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+    .form-control:focus {
+        outline: none;
+        border-color: #FFA500;
+        box-shadow: 0 0 0 3px rgba(255, 165, 0, 0.2);
+        background: rgba(255, 255, 255, 0.15);
+    }
+    .form-control::placeholder {
+        color: rgba(255, 255, 255, 0.5);
+    }
+    .login-btn {
+        width: 100%;
+        padding: 1rem;
+        background: linear-gradient(135deg, #FFA500 0%, #FF8C00 100%);
+        color: #000000;
+        border: none;
+        border-radius: 10px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-bottom: 1.5rem;
+    }
+    .login-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(255, 165, 0, 0.4);
+    }
+    .login-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+    }
+    .signup-link {
+        text-align: center;
+        color: rgba(255, 255, 255, 0.7);
+    }
+    .signup-link a {
+        color: #FFA500;
+        text-decoration: none;
+        font-weight: 600;
+    }
+    .signup-link a:hover {
+        text-decoration: underline;
+    }
+    .alert {
+        padding: 1rem;
+        border-radius: 10px;
+        margin-bottom: 1.5rem;
+        text-align: center;
+    }
+    .alert-error {
+        background: rgba(220, 53, 69, 0.2);
+        border: 1px solid rgba(220, 53, 69, 0.5);
+        color: #ff6b6b;
+    }
+    .loading-overlay {
+        display: none;
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        border-radius: 20px;
+        align-items: center;
+        justify-content: center;
+    }
+    .spinner {
+        border: 3px solid rgba(255, 165, 0, 0.3);
+        border-radius: 50%;
+        border-top: 3px solid #FFA500;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    @media (max-width: 768px) {
+        .login-card {
+            margin: 1rem;
+            padding: 2rem;
+        }
+    }
+</style>
+{% endblock %}
+{% block content %}
+<div class="login-container">
+    <div class="container">
+        <div class="login-card" style="position: relative;">
+            <div class="loading-overlay" id="loadingOverlay">
+                <div class="spinner"></div>
+            </div>
+            <div class="login-header">
+                <div class="login-logo">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <h1 class="login-title">Welcome Back</h1>
+                <p class="login-subtitle">Enter your credentials to access your account.</p>
+            </div>
+            <div id="errorAlert" class="alert alert-error" style="display: none;"></div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="email">Email or Username</label>
+                    <input type="email" id="email" name="email" class="form-control" 
+                           placeholder="Enter your email" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" class="form-control" 
+                           placeholder="Enter your password" required>
+                </div>
+                <button type="submit" class="login-btn" id="loginBtn">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+            </form>
+            <div class="signup-link">
+                Don't have an account? <a href="/signup">Sign up</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById('loginForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const errorAlert = document.getElementById('errorAlert');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const loginBtn = document.getElementById('loginBtn');
+    // Hide previous errors
+    errorAlert.style.display = 'none';
+    // Show loading
+    loadingOverlay.style.display = 'flex';
+    loginBtn.disabled = true;
+    try {
+        const response = await axios.post('/login', {
+            email: email,
+            password: password
+        });
+        if (response.data.success) {
+            window.location.href = response.data.redirect;
+        }
+    } catch (error) {
+        const message = error.response?.data?.message || 'Login failed. Please try again.';
+        errorAlert.textContent = message;
+        errorAlert.style.display = 'block';
+    } finally {
+        loadingOverlay.style.display = 'none';
+        loginBtn.disabled = false;
+    }
+});
+// Add enter key support
+document.addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        document.getElementById('loginForm').dispatchEvent(new Event('submit'));
+    }
+});
+</script>
+{% endblock %}
